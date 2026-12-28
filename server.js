@@ -1,8 +1,7 @@
 import http from "node:http";
 import { execFile } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { validate, runChecks } from "./checks.js";
-import { CheckError } from "./network.js";
+import { handleChecks } from "./handler.js";
 
 const page = "azure_gpt_tpom_rpm_limit_check.html";
 const files = new Map([page, "client.js", "limits.js"].map(name => [
@@ -10,19 +9,7 @@ const files = new Map([page, "client.js", "limits.js"].map(name => [
 ]));
 files.set("/", files.get("/" + page));
 
-async function readInput(req) {
-  const chunks = [];
-  let length = 0;
-  for await (const chunk of req) {
-    length += chunk.length;
-    if (length > 128 * 1024) throw new CheckError("invalidRequest");
-    chunks.push(chunk);
-  }
-  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); }
-  catch { throw new CheckError("invalidRequest"); }
-}
-
-const server = http.createServer(async (req, res) => {
+const server = http.createServer((req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Content-Security-Policy",
@@ -41,27 +28,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method !== "POST" || (!ipOnly && req.url !== "/api/checks")) {
     return res.writeHead(404).end();
   }
-  if (req.headers["content-type"]?.split(";")[0].trim() !== "application/json") {
-    return res.writeHead(415).end();
-  }
-
-  const controller = new AbortController();
-  res.on("close", () => controller.abort());
-  res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
-  const line = event => JSON.stringify(event) + "\n";
-  try {
-    const config = validate(await readInput(req), ipOnly);
-    for await (const event of runChecks(config, controller.signal)) {
-      if (res.destroyed) return;
-      res.write(line(event));
-    }
-    res.end(line({event:"done"}));
-  } catch (err) {
-    if (res.destroyed) return;
-    if (!res.headersSent) res.statusCode = err instanceof CheckError ? 400 : 500;
-    // Raw errors can include proxy credentials, request headers or user input.
-    res.end(line({event:"error", errorCode:err instanceof CheckError ? err.message : "serviceFailed"}));
-  }
+  return handleChecks(req, res, {ipOnly});
 });
 
 const port = Number(process.env.PORT ?? 3000);

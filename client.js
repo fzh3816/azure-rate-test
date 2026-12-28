@@ -77,7 +77,7 @@ const messages = {
   applyHeaders: ["更新限额", "Update limits"],
   reply: ["回复 / 错误信息", "Reply / Error"],
   empty: ["请选择或添加要检测的模型。", "Select or add a model to check."],
-  privacy: ["由本机 Node.js 服务发送请求，密钥和代理密码不写入磁盘。", "Local Node.js service. API keys and proxy passwords are not saved to disk."],
+  privacy: ["当前站点的 Node.js 服务会处理密钥和代理凭据，请仅在可信站点使用。", "This site’s Node.js server processes your API key and proxy credentials. Only use a trusted deployment."],
   showKey: ["显示 API Key", "Show API key"],
   hideKey: ["隐藏 API Key", "Hide API key"],
   selected: ["已选 {0}", "{0} selected"],
@@ -99,7 +99,9 @@ const messages = {
   needKey: ["请输入 API Key。", "Enter your API key."],
   networkFailed: ["请求失败，请检查 Azure 接口地址、代理及网络连接。", "Request failed. Check your Azure endpoint, proxy and network connection."],
   invalidRequest: ["检测参数无效，请检查输入内容。", "Invalid check parameters. Check your input."],
-  serviceFailed: ["本地服务连接中断或返回异常，请确认 Node.js 服务正在运行。", "Local service unavailable or invalid response. Check that Node.js is running."],
+  serviceFailed: ["服务连接中断或响应异常，请检查服务运行日志。", "The service disconnected or returned an invalid response. Check the server logs."],
+  cloudEndpoint: ["云端仅支持 Azure 的 HTTPS 资源地址，请使用默认端口。", "Use an Azure HTTPS resource URL on the default port for hosted checks."],
+  cloudProxy: ["云端代理地址需使用公网 IP 和端口。", "Enter a public proxy IP and port for hosted checks."],
   responseTooLarge: ["响应超过 1 MiB，已停止读取。", "The response exceeded 1 MiB."],
   invalidReply: ["响应格式异常，未找到聊天回复。", "No chat reply found. Check the endpoint and response format."],
   proxyScheme: ["代理协议仅支持 HTTP、HTTPS、SOCKS5 和 SOCKS5H。", "Use HTTP, HTTPS, SOCKS5 or SOCKS5H for the proxy."],
@@ -477,7 +479,7 @@ function setRunning(active) {
 async function* events(path, input, signal) {
   const response = await fetch(path, {
     method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(input),
-    mode:"same-origin", referrerPolicy:"same-origin", credentials:"omit",
+    mode:"same-origin", referrerPolicy:"same-origin", credentials:"same-origin",
     cache:"no-store", redirect:"error", signal
   });
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
