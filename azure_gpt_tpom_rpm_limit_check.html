@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Azure Model Rate Limits · RateCheck</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232558e8'/%3E%3Cpath d='M4 18h6l4-10 5 16 3-9h6' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink:#14213b; --muted:#5d6d86; --line:#dfe5ef; --blue:#2358dc; --tint:#f0f5ff;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  * { box-sizing:border-box }
+  body { margin:0; min-height:100vh; background:#f5f7fb; color:var(--ink); font:14px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif }
+  h1,h2,h3,p,fieldset { margin:0 }
+  button,input { font:inherit; color:inherit }
+  button,a { cursor:pointer }
+  button { display:inline-flex; align-items:center; justify-content:center; gap:7px; border:0; background:none; padding:0; font-weight:500; transition:color .16s,background .16s,border-color .16s }
+  button:disabled { opacity:.52; cursor:default }
+  button:hover:enabled,a { color:var(--blue) }
+  button:focus-visible,a:focus-visible { outline:3px solid #8ab0ff; outline-offset:3px }
+  svg.icon { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+  [hidden] { display:none !important }
+  .row,.between,header .wrap,h2,.field,.brand,.note { display:flex; align-items:center; gap:10px }
+  .between,header .wrap { justify-content:space-between }
+  .wrap { width:min(1120px,92%); margin:auto }
+  header { background:white; border-bottom:1px solid var(--line) }
+  header .wrap { height:64px }
+  .brand { font:bold 21px/1 "Segoe UI",Arial,sans-serif; letter-spacing:-.85px }
+  .mark { width:34px; height:34px; border-radius:10px; background:linear-gradient(145deg,#3979ff,#1745d0); box-shadow:inset 0 0 0 1px #1049b322,0 2px 4px #194dc51f }
+  .tools { font-size:13px; color:#455672; gap:20px }
+  .languages { display:flex; gap:2px; background:#f1f4f9; padding:3px; border-radius:8px }
+  .languages button { padding:4px 9px; font-size:12px; line-height:18px; border-radius:6px }
+  .languages button[aria-pressed="true"] { background:white; color:var(--blue); font-weight:600; box-shadow:0 1px 4px #18335922 }
+  .mode { display:flex; align-items:center; gap:9px }
+  .mode::before,.badge::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor }
+  .mode::before { background:#8494ac; box-shadow:0 0 0 4px #eff3f9 }
+  .mode[data-state="ipMatched"]::before { background:#12a477; box-shadow:0 0 0 4px #e4f7f0 }
+  .mode[data-state="checkingIp"]::before { background:#d88205; box-shadow:0 0 0 4px #fff5dd }
+  .mode[data-state="ipFailed"]::before { background:#cc3141; box-shadow:0 0 0 4px #ffebed }
+  .mode[data-state="noProxy"]::before { background:#3575ed; box-shadow:0 0 0 4px #e6eeff }
+  main { padding-bottom:42px }
+  .intro { padding:30px 0 24px; position:relative; overflow:hidden }
+  .intro h1 { font-size:30px; line-height:1.35; letter-spacing:-.8px }
+  #signal { position:absolute; right:0; height:100%; top:0; width:42%; pointer-events:none }
+  .panel { background:white; border:1px solid var(--line); border-radius:16px; box-shadow:0 3px 10px #163e7906,0 1px 2px #163e7905 }
+  fieldset { border:0; padding:0; min-width:0; display:grid; grid-template-columns: 1fr 1.09fr }
+  .column { padding:24px 28px 26px; min-width:0 }
+  .column + .column { border-left:1px solid var(--line) }
+  .heading { flex-wrap:wrap; min-height:34px; margin-bottom:18px }
+  h2 { font-size:17px; letter-spacing:.1px; gap:9px }
+  h2 .icon { color:var(--blue); width:20px; height:20px; stroke-width:2 }
+  .tabs { display:flex; background:#f1f4f9; border-radius:9px; padding:3px; font:600 12px/1.4 "Segoe UI","Microsoft YaHei",sans-serif; color:#5b6b83 }
+  .tabs label { padding:6px 12px; cursor:pointer; border-radius:6px }
+  .tabs input { position:absolute; opacity:0; width:1px; height:1px }
+  .tabs label:has(:checked) { background:white; color:var(--blue); box-shadow:0 1px 4px #18335922 }
+  .tabs label:has(:focus-visible) { outline:2px solid #8ab0ff }
+  .label { display:flex; align-items:center; justify-content:space-between; margin:16px 0 7px; font-weight:600; font-size:13px; color:#34425a }
+  .opt-out { display:inline-flex; gap:7px; align-items:center; cursor:pointer; font-weight:500; color:#47607d }
+  .opt-out input { width:15px; height:15px; margin:0; cursor:pointer; accent-color:var(--blue) }
+  #skipCheck { min-height:42px; background:#f6f8fb; border:1px solid var(--line); border-radius:9px; padding:8px 12px }
+  #proxyTools .add { margin:0 }
+  #proxyHelp,#ipStatus { margin-top:6px; font-size:12px; color:var(--muted) }
+  #ipStatus { display:flex; flex-wrap:wrap; gap:2px 12px; color:var(--blue); font-variant-numeric:tabular-nums }
+  #ipStatus span { overflow-wrap:anywhere }
+  #startup { padding:20px 24px }
+  #ipStatus strong { font-weight:700 }
+  #ipStatus[data-state="ipMatched"] { color:#08794e }
+  #ipStatus[data-state="ipFailed"] { color:#b42338 }
+  .field { border:1px solid #cfd8e6; border-radius:9px; height:42px; padding:0 12px; color:#74839b; background:white; box-shadow:0 1px 2px #1d3c6b04 }
+  .field:focus-within { border-color:#5687ff; box-shadow:0 0 0 3px #e8efff }
+  .field input { flex:1; min-width:0; height:100%; padding:0; border:0; background:transparent; outline:0; color:var(--ink); font-size:14px }
+  input::placeholder { color:#8290a6; opacity:1 }
+  .field button { width:34px; height:34px; margin-right:-8px }
+  .count { padding:2px 8px; font-size:12px; background:var(--tint); color:var(--blue); border-radius:6px; font-weight:500; white-space:nowrap }
+  .actions { font-size:13px; color:var(--blue); gap:13px }
+  .actions button+button { color:var(--muted) }
+  .actions::after { content:""; height:12px; border-left:1px solid var(--line); order:1 }
+  .actions button:last-child { order:2 }
+  .models { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .model { min-height:38px; display:flex; align-items:center; gap:9px; padding:7px 11px; border:1px solid #dbe2ec; border-radius:8px; cursor:pointer; transition:background .15s,border-color .15s; font:14px/1.35 var(--mono); color:#34435b; overflow-wrap:anywhere }
+  .model:has(:checked) { background:var(--tint); border-color:#91b2fc; color:#174eca }
+  .model:hover { border-color:#6999fa }
+  .model input { appearance:none; flex:none; margin:0; width:15px; height:15px; border-radius:4px; border:1px solid #bdc9dc; background:white; display:grid; place-items:center; cursor:inherit }
+  .model input:checked { background:var(--blue); border-color:var(--blue) }
+  .model input:checked::after { content:""; width:7px; height:4px; border:solid white; border-width:0 0 2px 2px; transform:translateY(-1px) rotate(-45deg) }
+  .add { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; margin-top:17px }
+  .secondary { border:1px solid #d5ddea; border-radius:8px; padding:0 15px; height:42px; font-size:13px; color:#354864; background:white; white-space:nowrap }
+  .secondary:hover:enabled { background:#f6f9ff; border-color:#97b7fe }
+  .bar { border-top:1px solid #e8edf4; padding:16px 28px; border-radius:0 0 16px 16px; background:#fbfcff }
+  .note { color:var(--muted); font-size:13px; gap:7px }
+  .note .icon { color:#67809f }
+  .primary { min-width:156px; padding:0 14px; flex-shrink:0; background:var(--blue); color:white; height:44px; font-size:15px; font-weight:600; border-radius:9px; box-shadow:0 2px 4px #2151b429 }
+  .primary:hover:enabled { background:#1949c5; color:white }
+  .primary.stop { background:#b93545 }
+  #error { color:#b42338; padding:0 28px 15px; overflow-wrap:anywhere }
+  .results { margin-top:22px; overflow:hidden }
+  .results .between { padding:18px 28px }
+  .results .secondary { height:34px; padding:0 12px; gap:6px }
+  .secondary .icon { width:16px; height:16px }
+  #progress { font-weight:400; font-size:13px; color:var(--muted); margin-left:5px }
+  @media(min-width:981px) { .wrap { width:min(1344px,94%) } }
+  .scroll { overflow-x:auto }
+  table { border-collapse:collapse; width:100%; min-width:1180px; table-layout:fixed; font-size:13px; text-align:left; font-variant-numeric:tabular-nums }
+  col.model-col { width:14% }
+  col.status-col { width:7.5% }
+  col.token-col { width:15% }
+  col.request-col { width:11% }
+  col.period-col { width:6% }
+  col.penalty-col { width:7% }
+  col.key-col { width:12.5% }
+  col.region-col { width:7% }
+  col.time-col { width:5% }
+  th,td { border-top:1px solid #e8edf4; padding:13px 6px; overflow-wrap:anywhere }
+  th { color:#475c76; background:#f7f9fc; font-size:12px; font-weight:600; padding-block:7px }
+  thead tr:first-child th:first-child,td:first-child { padding-left:20px }
+  thead tr:first-child th:last-child,td:last-child { padding-right:18px }
+  .quota-group { color:#204baf; background:#eff4ff; font-size:13px; letter-spacing:.3px }
+  .quota-group,.quota-label,td.quota,th[data-i18n="penalty"],td[data-field="penalty"] { border-left:1px solid #e3eaf4 }
+  .quota-group,.quota-label,td.quota { padding-left:12px }
+  thead tr:nth-child(2) th { font-weight:500; padding-block:5px }
+  tbody tr:hover { background:#fafcff }
+  td:first-child { font:600 13px var(--mono) }
+  td[data-field="rateKey"] { font:12px var(--mono); color:#50627b }
+  td.quota { font-weight:600; line-height:1.6 }
+  .quota .slash { color:#8c9ab2; font-weight:400 }
+  .quota .cap { color:#4b5d77; font-weight:500 }
+  .quota span { display:inline-block; white-space:pre-line }
+  td.split-tpm { font-size:12px }
+  .penalty { font-weight:600; color:#08794e }
+  .penalty.active { color:#b42338 }
+  .paste-headers { display:block; margin-top:4px; color:var(--blue); font-size:12px; text-align:left }
+  #headerDialog { width:min(480px,92vw); padding:22px; color:var(--ink); box-shadow:0 14px 50px #14213b33 }
+  #headerDialog::backdrop { background:#14213b55 }
+  #headerDialog h2 { overflow-wrap:anywhere }
+  #headerDialog p { margin:10px 0; font-size:13px; color:var(--muted) }
+  #headerDialog textarea { width:100%; resize:vertical; padding:10px; font:13px/1.6 var(--mono); color:inherit; border:1px solid #cfd8e6; border-radius:9px }
+  #headerDialog .row { justify-content:flex-end; margin-top:14px }
+  #headerDialog .primary { min-width:0; width:auto; font-size:13px; height:42px }
+  #headerDialog #headerError { color:#b42338 }
+  .dim { color:#94a2b7; font-weight:400 }
+  .badge { display:inline-flex; gap:6px; align-items:center; background:#f1f4f8; color:#62718a; padding:3px 9px; border-radius:20px; font:500 12px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; white-space:nowrap }
+  .badge::before { width:6px; height:6px }
+  .ok { background:#e7f8ef; color:#08794e }
+  .fail { background:#fff0f0; color:#ba293e }
+  .running { background:#e8f0ff; color:var(--blue) }
+  #empty { color:var(--muted); text-align:center; padding:36px 12px; border-top:1px solid var(--line) }
+  @media(min-width:881px) and (max-height:820px) {
+    header .wrap { height:54px }
+    .intro { padding:16px 0 }
+    .intro h1 { font-size:26px }
+    .column { padding-block:16px }
+    .heading { margin-bottom:10px }
+    .label { margin-top:10px }
+    .models { row-gap:7px }
+    .add { margin-top:11px }
+    .bar,.results .between { padding-block:10px }
+    .results { margin-top:14px }
+    th,td { padding-block:8px }
+  }
+  @media(max-width:1050px) {
+    .column { padding:20px }
+    .models { gap:9px 7px }
+    .model { font-size:13px; padding:7px; gap:6px }
+    .bar,.results .between { padding-inline:20px }
+    .tabs label { padding-inline:6px }
+  }
+  @media(max-width:880px) {
+    .wrap { max-width:700px }
+    fieldset { grid-template-columns:100% }
+    .column + .column { border:0; border-top:1px solid var(--line) }
+    #signal { width:33% }
+    .heading { margin-bottom:13px }
+    .model { font-size:14px; padding-inline:12px }
+  }
+  @media(max-width:720px) {
+    header .wrap { height:56px }
+    .brand { font-size:18px; gap:7px }
+    .mark { width:29px; height:29px }
+    .tools { gap:12px; font-size:12px }
+    #signal,.tools .icon { display:none }
+    .intro { padding:22px 0 16px }
+    .intro h1 { font-size:25px }
+    .column { padding:16px }
+    .model { padding:9px 8px; font-size:13px }
+    .bar { flex-direction:column-reverse; padding:14px }
+    .primary { width:100% }
+    .note { font-size:12px }
+    .heading,.results .between { flex-wrap:wrap }
+    .tabs label { font-size:11px; padding-inline:7px }
+    h2 { font-size:16px; gap:6px }
+    .results { margin-top:16px }
+    .results .between { padding:14px 16px }
+    .results .row { flex-direction:column; align-items:flex-start; gap:2px }
+    #progress { margin:0; font-size:12px }
+  }
+  @media(max-width:980px) {
+    table { display:block; min-width:0 }
+    colgroup { display:none }
+    thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+    tbody { display:block }
+    tbody tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; border-top:1px solid var(--line); padding:15px 16px }
+    tbody tr td,tbody tr td:first-child,tbody tr td:last-child,tbody tr td.quota,tbody tr td[data-field] { padding:0; border:0 }
+    td[data-field="status"] { text-align:right }
+    td[data-field="tpm"] { grid-area:2/1 }
+    td[data-field="rpm"] { grid-area:2/2 }
+    td[data-field="tokenPeriod"] { grid-area:3/1 }
+    td[data-field="requestPeriod"] { grid-area:3/2 }
+    td[data-field="reply"] { grid-column:1/-1 }
+    td:nth-child(n+3)::before { display:block; content:attr(data-label); margin-bottom:3px; font:12px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; color:var(--muted); white-space:pre-line }
+    td.quota::before { color:#204baf; font-weight:600 }
+  }
+  @media(max-width:440px) {
+    td.quota { font-size:12px }
+    tbody tr { padding-inline:12px }
+  }
+  @media(max-width:560px) {
+    .mode { display:none }
+    .tools { gap:8px }
+    .languages button { padding-inline:7px }
+    html:lang(en) .tabs { width:100% }
+    html:lang(en) .tabs label { flex:1; text-align:center }
+    html:lang(en) .field input::placeholder { font-size:12px }
+    html:lang(en) .actions { gap:8px }
+  }
+  @media(max-width:420px) {
+    .models[data-provider="anthropic"] .model { font-size:12px; padding-inline:6px; gap:6px }
+  }
+  @media(max-width:380px) {
+    .models[data-provider="anthropic"] { grid-template-columns:1fr }
+    .tabs { width:100% }
+    .tabs label { flex:1; text-align:center }
+    .column { padding:13px }
+    .model { font-size:12px; padding-inline:5px }
+    .field { padding-inline:9px; gap:5px }
+  }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0">
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="m9 15 6-6m-5-2 2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2"/></symbol>
+  <symbol id="keyIcon" viewBox="0 0 24 24"><path d="M10 12a6 6 0 1 1 3 3l-2 2H8v3H4v-4z"/><circle cx="17" cy="8" r=".8"/></symbol>
+  <symbol id="network" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="hide" viewBox="0 0 24 24"><path d="m3 3 18 18M10 5q8-1 12 7l-3 4M6 7l-4 5q5 10 15 6M10 10a3 3 0 0 0 4 4"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.5Q6 3 7.5 4l12 7Q21 12 19.5 13l-12 7Q6 21 6 19.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M4 4v16h17M9 15v-4m5 4V5m5 10V8"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+</svg>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 34 34" aria-hidden="true"><path d="M5 18h6l4-10 5 18 3-10h6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      RateCheck
+    </div>
+    <div class="row tools">
+      <span class="mode" id="mode" role="status"></span>
+      <div class="languages" role="group" aria-label="语言 / Language">
+        <button lang="zh-CN" data-lang="zh" aria-pressed="false">中文</button>
+        <button lang="en" data-lang="en" aria-label="English" aria-pressed="true">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <h1 data-i18n="title"></h1>
+    <svg id="signal" viewBox="0 0 470 118" preserveAspectRatio="none" aria-hidden="true"></svg>
+  </div>
+
+  <div class="panel" id="startup" role="status">
+    请先运行 <code>npm start</code>，然后打开 <a href="http://127.0.0.1:3000/">http://127.0.0.1:3000/</a>。<br>
+    Start the Node.js service with <code>npm start</code> and open the local address above.
+  </div>
+  <form class="panel" id="form" autocomplete="off" novalidate hidden>
+    <fieldset id="settings">
+      <section class="column" aria-labelledby="connection">
+        <div class="between heading">
+          <h2 id="connection"><svg class="icon"><use href="#sliders"/></svg><span data-i18n="connection"></span></h2>
+          <div class="tabs" role="radiogroup" data-aria="provider">
+            <label><input type="radio" name="provider" value="openai" checked>OpenAI</label>
+            <label><input type="radio" name="provider" value="anthropic">Anthropic</label>
+          </div>
+        </div>
+        <label class="label" for="endpoint" data-i18n="endpoint"></label>
+        <div class="field">
+          <svg class="icon"><use href="#link"/></svg>
+          <input type="url" id="endpoint" required data-placeholder="endpointHint" spellcheck="false">
+        </div>
+        <label class="label" for="key">API Key</label>
+        <div class="field">
+          <svg class="icon"><use href="#keyIcon"/></svg>
+          <input type="password" id="key" required data-placeholder="keyHint" autocomplete="new-password" spellcheck="false">
+          <button type="button" data-for="key"><svg class="icon"><use href="#eye"/></svg></button>
+        </div>
+        <div class="label">
+          <label for="proxy" data-i18n="proxy"></label>
+          <label class="opt-out"><input id="noProxy" type="checkbox" autocomplete="off"><span data-i18n="noProxy"></span></label>
+        </div>
+        <div class="note" id="skipCheck" hidden>
+          <svg class="icon"><use href="#network"/></svg><span data-i18n="skipCheck"></span>
+        </div>
+        <div id="proxyTools">
+          <div class="add">
+            <div class="field">
+              <svg class="icon"><use href="#network"/></svg>
+              <input type="text" id="proxy" aria-describedby="proxyHelp ipStatus" data-placeholder="proxyHint" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </div>
+            <button type="button" class="secondary" id="checkIp" data-i18n="checkIp"></button>
+          </div>
+          <p id="ipStatus" role="status" aria-atomic="true" hidden></p>
+          <p id="proxyHelp" data-i18n="proxyHelp"></p>
+        </div>
+      </section>
+      <section class="column" aria-labelledby="selection">
+        <div class="between heading">
+          <h2 id="selection"><svg class="icon"><use href="#layers"/></svg><span data-i18n="selection"></span> <span class="count" id="count" aria-live="polite"></span></h2>
+          <div class="row actions">
+            <button type="button" id="all" data-i18n="selectAll"></button>
+            <button type="button" id="clear" data-i18n="clear"></button>
+          </div>
+        </div>
+        <div class="models" id="models" role="group" data-aria="modelGroup"></div>
+        <div class="add">
+          <div class="field">
+            <input id="custom" data-aria="customModel" data-placeholder="customHint" spellcheck="false">
+          </div>
+          <button class="secondary" type="button" id="add"><svg class="icon"><use href="#plus"/></svg><span data-i18n="add"></span></button>
+        </div>
+      </section>
+    </fieldset>
+    <div role="alert" hidden id="error"></div>
+    <div class="bar between">
+      <div class="note"><svg class="icon"><use href="#shield"/></svg><span data-i18n="privacy"></span></div>
+      <button class="primary" id="run" type="submit"><svg class="icon"><use href="#play"/></svg><span></span></button>
+    </div>
+  </form>
+
+  <section class="panel results" aria-labelledby="resultTitle">
+    <div class="between">
+      <div class="row">
+        <h2 id="resultTitle"><svg class="icon"><use href="#chart"/></svg><span data-i18n="results"></span></h2>
+        <span id="progress" role="status"></span>
+      </div>
+      <button class="secondary" id="downloadButton" disabled><svg class="icon"><use href="#download"/></svg><span data-i18n="download"></span></button>
+    </div>
+    <div class="scroll">
+      <table data-aria="resultsTable">
+        <colgroup><col class="model-col"><col class="status-col"></colgroup>
+        <colgroup><col class="token-col"><col class="period-col"></colgroup>
+        <colgroup><col class="request-col"><col class="period-col"></colgroup>
+        <colgroup><col class="penalty-col"><col class="key-col"><col class="region-col"><col class="time-col"><col></colgroup>
+        <thead>
+          <tr>
+            <th scope="col" rowspan="2" data-i18n="modelName"></th>
+            <th scope="col" rowspan="2" data-i18n="status"></th>
+            <th scope="colgroup" colspan="2" class="quota-group">TPM</th>
+            <th scope="colgroup" colspan="2" class="quota-group">RPM</th>
+            <th scope="col" rowspan="2" data-i18n="penalty" title="x-ratelimit-abusepenalty-active"></th>
+            <th scope="col" rowspan="2" data-i18n="rateKey" title="x-ratelimit-key"></th>
+            <th scope="col" rowspan="2" data-i18n="region"></th>
+            <th scope="col" rowspan="2" data-i18n="elapsed"></th>
+            <th scope="col" rowspan="2" data-i18n="reply"></th>
+          </tr>
+          <tr>
+            <th scope="col" class="quota-label" data-i18n="remainingLimit" title="x-ratelimit-remaining-tokens / x-ratelimit-limit-tokens"></th>
+            <th scope="col" data-i18n="renewal" title="x-ratelimit-renewalperiod-tokens"></th>
+            <th scope="col" class="quota-label" data-i18n="remainingLimit" title="x-ratelimit-remaining-requests / x-ratelimit-limit-requests"></th>
+            <th scope="col" data-i18n="renewal" title="x-ratelimit-renewalperiod-requests"></th>
+          </tr>
+        </thead>
+        <tbody id="results"></tbody>
+      </table>
+      <p id="empty" hidden data-i18n="empty"></p>
+    </div>
+  </section>
+</main>
+
+<dialog class="panel" id="headerDialog" aria-labelledby="headerModel" aria-describedby="headerHelp">
+  <h2 id="headerModel"></h2>
+  <p id="headerHelp" data-i18n="headerHelp"></p>
+  <textarea id="rawHeaders" rows="5" spellcheck="false" autocomplete="off" autofocus data-aria="pasteHeaders"
+    placeholder="x-ratelimit-limit-tokens: …&#10;x-ratelimit-limit-requests: …"></textarea>
+  <p id="headerError" role="alert" hidden></p>
+  <div class="row">
+    <button type="button" class="secondary" id="cancelHeaders" data-i18n="cancelHeaders"></button>
+    <button type="button" class="primary" id="applyHeaders" data-i18n="applyHeaders"></button>
+  </div>
+</dialog>
+
+<script type="module" src="./client.js"></script>
+</body>
+</html>
