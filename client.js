@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const allowedHeaders = new Set([...Object.values(rateHeaders), "x-ms-region"]);
 const providers = {
   openai: {
-    defaults: ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.1-sol", "gpt-6-sol"],
+    defaults: ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol"],
     optional: ["gpt-6-astra", "gpt-5.6-sol", "gpt-5.5"]
   },
   anthropic: {
