@@ -4,16 +4,16 @@ const $ = id => document.getElementById(id);
 const allowedHeaders = new Set([...Object.values(rateHeaders), "x-ms-region"]);
 const providers = {
   openai: {
-    defaults: ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol"],
-    optional: ["gpt-6-astra", "gpt-5.6-sol", "gpt-5.5"]
+    defaults: ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-sol"],
+    optional: ["gpt-6-sol", "gpt-6-astra", "gpt-5.6-sol", "gpt-5.5"]
   },
   anthropic: {
     defaults: [
       "claude-fable-5.2", "claude-fable-5.1",
       "claude-opus-5-6", "claude-opus-5-5",
-      "claude-sonnet-5-6", "claude-sonnet-5-5", "claude-haiku-5-5"
+      "claude-sonnet-5-6", "claude-sonnet-5-5"
     ],
-    optional: []
+    optional: ["claude-haiku-5-5"]
   }
 };
 
